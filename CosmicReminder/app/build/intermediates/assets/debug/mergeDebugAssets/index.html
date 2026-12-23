@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+<title>Cosmic Pinball Reminder</title>
+<style>
+  :root {
+    --bg: #060512;
+    --panel: rgba(20, 14, 44, 0.85);
+    --border: rgba(138, 92, 255, 0.45);
+    --cyan: #38f9ff;
+    --magenta: #ff4fd8;
+    --gold: #ffd166;
+    --text: #f3f0ff;
+    --muted: #9e96c7;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: var(--text);
+    background:
+      radial-gradient(circle at 20% 15%, rgba(255, 79, 216, 0.22), transparent 40%),
+      radial-gradient(circle at 80% 10%, rgba(56, 249, 255, 0.20), transparent 42%),
+      radial-gradient(circle at 50% 90%, rgba(120, 72, 255, 0.24), transparent 50%),
+      var(--bg);
+    overflow-x: hidden;
+    padding: 16px 16px 36px;
+  }
+
+  .stars {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image:
+      radial-gradient(1.5px 1.5px at 15% 25%, #fff, transparent),
+      radial-gradient(2px 2px at 72% 18%, var(--cyan), transparent),
+      radial-gradient(1.5px 1.5px at 42% 62%, #fff, transparent),
+      radial-gradient(2px 2px at 88% 74%, var(--magenta), transparent),
+      radial-gradient(1px 1px at 28% 82%, var(--gold), transparent),
+      radial-gradient(1.5px 1.5px at 60% 40%, #fff, transparent);
+    background-size: 260px 260px;
+    opacity: 0.65;
+  }
+
+  .app {
+    position: relative;
+    z-index: 1;
+    max-width: 460px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 4px;
+  }
+
+  .brand { display: flex; flex-direction: column; }
+
+  .brand h1 {
+    margin: 0;
+    font-size: 20px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    background: linear-gradient(90deg, var(--cyan), var(--magenta), var(--gold));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .brand span {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.8px;
+  }
+
+  .pill-toggle {
+    border: 1px solid var(--border);
+    background: rgba(56, 249, 255, 0.1);
+    color: var(--cyan);
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    box-shadow: 0 0 12px rgba(56, 249, 255, 0.25);
+  }
+  .pill-toggle.off {
+    color: var(--muted);
+    background: rgba(255,255,255,0.05);
+    box-shadow: none;
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 18px;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.08);
+  }
+
+  .timer-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+
+  .timer-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+  }
+
+  .timer-digits {
+    font-family: "Courier New", monospace;
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--gold);
+    text-shadow: 0 0 12px rgba(255, 209, 102, 0.5);
+  }
+
+  .task-title {
+    font-size: 20px;
+    font-weight: 700;
+    margin: 4px 0 10px;
+    line-height: 1.3;
+    color: #fff;
+  }
+
+  .idle-msg {
+    color: var(--muted);
+    font-size: 14px;
+    margin: 4px 0 12px;
+  }
+
+  .bumpers {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    margin: 14px 0 12px;
+  }
+
+  .bumper {
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 2px solid var(--cyan);
+    background: radial-gradient(circle at 30% 30%, #2b2166, #120c2e);
+    color: #fff;
+    font-size: 18px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 14px rgba(56, 249, 255, 0.3);
+    transition: transform 0.1s ease;
+  }
+  .bumper:active { transform: scale(0.9); }
+  .bumper.selected {
+    border-color: var(--magenta);
+    background: radial-gradient(circle at 30% 30%, #ff4fd8, #5c1670);
+    box-shadow: 0 0 18px rgba(255, 79, 216, 0.65);
+  }
+  .bumper.five {
+    border-color: var(--gold);
+    color: var(--gold);
+    box-shadow: 0 0 16px rgba(255, 209, 102, 0.4);
+  }
+
+  input, textarea {
+    width: 100%;
+    border: 1px solid var(--border);
+    background: rgba(8, 6, 22, 0.85);
+    color: #fff;
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-size: 14px;
+    outline: none;
+    margin-bottom: 10px;
+  }
+  input:focus, textarea:focus {
+    border-color: var(--cyan);
+    box-shadow: 0 0 10px rgba(56, 249, 255, 0.3);
+  }
+
+  .btn {
+    width: 100%;
+    border: none;
+    border-radius: 12px;
+    padding: 13px;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: #090616;
+    background: linear-gradient(90deg, var(--cyan), var(--magenta));
+    box-shadow: 0 0 16px rgba(255, 79, 216, 0.4);
+  }
+  .btn:active { transform: scale(0.98); }
+
+  .btn-ghost {
+    width: 100%;
+    margin-top: 8px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    border-radius: 12px;
+    padding: 10px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .notes-list, .history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .note-item {
+    font-size: 12px;
+    color: #dfd8ff;
+    background: rgba(255,255,255,0.04);
+    border-left: 3px solid var(--magenta);
+    padding: 8px 10px;
+    border-radius: 0 8px 8px 0;
+  }
+
+  .hist-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    padding: 10px 12px;
+    background: rgba(255, 209, 102, 0.06);
+    border: 1px solid rgba(255, 209, 102, 0.25);
+    border-radius: 12px;
+  }
+  .hist-item .stars-badge {
+    color: var(--gold);
+    font-weight: 800;
+    font-size: 12px;
+  }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="stars"></div>
+
+<div class="app">
+  <div class="header">
+    <div class="brand">
+      <h1>Cosmic Agenda</h1>
+      <span>38m Prompt • 28m Check-In</span>
+    </div>
+    <button id="toggleBtn" class="pill-toggle" onclick="toggleLoop()">ON</button>
+  </div>
+
+  <div class="card">
+    <div class="timer-box">
+      <span id="timerLabel" class="timer-label">Next Check-In</span>
+      <span id="timerDigits" class="timer-digits">--:--</span>
+    </div>
+
+    <div id="activeSection" class="hidden">
+      <div class="timer-label">Locked Target</div>
+      <div id="taskTitle" class="task-title"></div>
+
+      <div class="timer-label">Tap Progress (5★ clears it)</div>
+      <div class="bumpers">
+        <button class="bumper" onclick="selectRating(1)">1</button>
+        <button class="bumper" onclick="selectRating(2)">2</button>
+        <button class="bumper" onclick="selectRating(3)">3</button>
+        <button class="bumper" onclick="selectRating(4)">4</button>
+        <button class="bumper five" onclick="selectRating(5)">5★</button>
+      </div>
+
+      <div id="detailBox" class="hidden">
+        <textarea id="detailInput" rows="2" placeholder="What details do you need to finish it?"></textarea>
+        <button class="btn" onclick="submitPartialRating()">Save Details &amp; Re-Check in 28m</button>
+      </div>
+
+      <div id="notesList" class="notes-list"></div>
+    </div>
+
+    <div id="idleSection">
+      <div class="idle-msg">Agenda is clear. Enter your next target now, or wait for the 38-minute notification.</div>
+      <input id="newTaskInput" type="text" placeholder="Hey, what are you trying to do rn?" />
+      <button class="btn" onclick="submitNewTask()">Lock In Task</button>
+    </div>
+
+    <button class="btn-ghost" onclick="testNotif()">Send Test Notification Now</button>
+  </div>
+
+  <div class="card">
+    <div class="timer-label">Cleared Targets (5★)</div>
+    <div id="historyList" class="history-list">
+      <div class="idle-msg" style="margin:6px 0 0;">No completed tasks yet.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let state = {
+    currentTask: "",
+    notes: [],
+    history: [],
+    nextTriggerAt: 0,
+    nextTriggerType: "",
+    loopEnabled: true
+  };
+  let pendingRating = 0;
+
+  window.onNativeState = function(newState) {
+    state = newState;
+    render();
+  };
+
+  function hasBridge() {
+    return typeof window.Android !== "undefined";
+  }
+
+  function loadInitial() {
+    if (hasBridge()) {
+      try {
+        state = JSON.parse(window.Android.getState());
+      } catch (e) {}
+    }
+    render();
+  }
+
+  function render() {
+    const toggleBtn = document.getElementById("toggleBtn");
+    toggleBtn.textContent = state.loopEnabled ? "LOOP ON" : "LOOP OFF";
+    toggleBtn.classList.toggle("off", !state.loopEnabled);
+
+    const activeSec = document.getElementById("activeSection");
+    const idleSec = document.getElementById("idleSection");
+
+    if (state.currentTask && state.currentTask.trim().length > 0) {
+      activeSec.classList.remove("hidden");
+      idleSec.classList.add("hidden");
+      document.getElementById("taskTitle").textContent = state.currentTask;
+      document.getElementById("timerLabel").textContent = "Progress Check-In (28m)";
+
+      const notesEl = document.getElementById("notesList");
+      notesEl.innerHTML = "";
+      (state.notes || []).forEach(n => {
+        const div = document.createElement("div");
+        div.className = "note-item";
+        div.textContent = n.text;
+        notesEl.appendChild(div);
+      });
+    } else {
+      activeSec.classList.add("hidden");
+      idleSec.classList.remove("hidden");
+      document.getElementById("detailBox").classList.add("hidden");
+      pendingRating = 0;
+      document.querySelectorAll(".bumper").forEach(b => b.classList.remove("selected"));
+      document.getElementById("timerLabel").textContent = "Next Task Prompt (38m)";
+    }
+
+    const histEl = document.getElementById("historyList");
+    histEl.innerHTML = "";
+    if (!state.history || state.history.length === 0) {
+      histEl.innerHTML = '<div class="idle-msg" style="margin:6px 0 0;">No completed tasks yet.</div>';
+    } else {
+      state.history.forEach(item => {
+        const row = document.createElement("div");
+        row.className = "hist-item";
+        row.innerHTML = `<span>${escapeHtml(item.task)}</span><span class="stars-badge">5★</span>`;
+        histEl.appendChild(row);
+      });
+    }
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
+  }
+
+  function submitNewTask() {
+    const val = document.getElementById("newTaskInput").value.trim();
+    if (!val) return;
+    document.getElementById("newTaskInput").value = "";
+    if (hasBridge()) {
+      window.Android.setTask(val);
+    } else {
+      state.currentTask = val;
+      state.notes = [];
+      state.nextTriggerAt = Date.now() + 28 * 60000;
+      render();
+    }
+  }
+
+  function selectRating(r) {
+    pendingRating = r;
+    document.querySelectorAll(".bumper").forEach((b, i) => {
+      b.classList.toggle("selected", i + 1 === r);
+    });
+
+    if (r === 5) {
+      if (hasBridge()) {
+        window.Android.rateTask(5, "");
+      } else {
+        state.history.unshift({ task: state.currentTask, completedAt: Date.now() });
+        state.currentTask = "";
+        state.notes = [];
+        state.nextTriggerAt = Date.now() + 38 * 60000;
+        render();
+      }
+    } else {
+      document.getElementById("detailBox").classList.remove("hidden");
+    }
+  }
+
+  function submitPartialRating() {
+    const details = document.getElementById("detailInput").value.trim();
+    document.getElementById("detailInput").value = "";
+    document.getElementById("detailBox").classList.add("hidden");
+    document.querySelectorAll(".bumper").forEach(b => b.classList.remove("selected"));
+    if (hasBridge()) {
+      window.Android.rateTask(pendingRating, details);
+    } else {
+      state.notes.push({ text: `Rated ${pendingRating}/5 — ${details || "still in progress"}` });
+      state.nextTriggerAt = Date.now() + 28 * 60000;
+      render();
+    }
+  }
+
+  function toggleLoop() {
+    const next = !state.loopEnabled;
+    if (hasBridge()) {
+      window.Android.toggleLoop(next);
+    } else {
+      state.loopEnabled = next;
+      render();
+    }
+  }
+
+  function testNotif() {
+    if (hasBridge()) {
+      window.Android.triggerTestNotification();
+    } else {
+      alert("Notification preview works inside the Android APK!");
+    }
+  }
+
+  setInterval(() => {
+    const el = document.getElementById("timerDigits");
+    if (!state.loopEnabled || !state.nextTriggerAt) {
+      el.textContent = "--:--";
+      return;
+    }
+    const diff = Math.max(0, state.nextTriggerAt - Date.now());
+    const mins = Math.floor(diff / 60000);
+    const secs = Math.floor((diff % 60000) / 1000);
+    el.textContent = `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+  }, 500);
+
+  loadInitial();
+</script>
+</body>
+</html>

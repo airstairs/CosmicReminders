@@ -1,0 +1,20 @@
+{
+  "allFiles": [
+    {
+      "file": "/storage/emulated/0/AndroidIDEProjects/CosmicReminder/app/src/main/AndroidManifest.xml",
+      "selection": {
+        "end": {
+          "column": 48,
+          "index": 695,
+          "line": 14
+        },
+        "start": {
+          "column": 48,
+          "index": 695,
+          "line": 14
+        }
+      }
+    }
+  ],
+  "selectedFile": "/storage/emulated/0/AndroidIDEProjects/CosmicReminder/app/src/main/AndroidManifest.xml"
+}
